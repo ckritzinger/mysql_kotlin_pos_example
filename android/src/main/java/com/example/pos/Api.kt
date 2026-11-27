@@ -8,7 +8,6 @@ import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.bearerAuth
-import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
@@ -23,17 +22,12 @@ import kotlinx.serialization.json.JsonNamingStrategy
 
 const val API_URL = "http://10.0.2.2:8081" // the emulator's address for this computer
 
-@Serializable data class Product(val id: String, val sku: String, val name: String, val price: Double)
+@Serializable data class SaleLine(val id: String, val productId: String, val qty: Int, val unitPrice: Double)
 
-@Serializable data class Sale(
-    val id: String, val terminalId: String, val soldAt: String, val total: Double, val kind: String,
-    val items: Int? = null, val refunded: Boolean = false,
-)
-
-@Serializable data class SaleLine(val productId: String, val qty: Int, val unitPrice: Double)
-
+// id and sold_at come from the device (the local row).
 @Serializable data class SaleRequest(
-    val kind: String, val total: Double, val originalSaleId: String? = null, val lines: List<SaleLine>,
+    val id: String, val kind: String, val soldAt: String?, val total: Double, val originalSaleId: String?,
+    val lines: List<SaleLine>,
 )
 
 @Serializable class Token(val token: String)
@@ -56,10 +50,6 @@ class Api(val terminalId: String) {
     suspend fun fetchToken(): Token =
         http.post("/api/auth/token") { setBody(mapOf("terminal_id" to terminalId)) }.body<Token>()
             .also { token = it.token }
-
-    suspend fun products(): List<Product> = withToken { http.get("/api/products") { bearerAuth(it) } }.body()
-
-    suspend fun sales(): List<Sale> = withToken { http.get("/api/sales") { bearerAuth(it) } }.body()
 
     suspend fun postSale(sale: SaleRequest) {
         withToken { http.post("/api/sales") { bearerAuth(it); setBody(sale) } }

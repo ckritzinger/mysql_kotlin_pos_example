@@ -6,7 +6,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.MaterialTheme
+import com.powersync.DatabaseDriverFactory
+import com.powersync.PowerSyncDatabase
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.launch
 import java.util.UUID
 
 class PosApp : Application() {
@@ -17,8 +20,13 @@ class PosApp : Application() {
         val prefs = getSharedPreferences("pos", MODE_PRIVATE)
         val terminalId = prefs.getString("terminal_id", null)
             ?: "terminal-${UUID.randomUUID().toString().take(4)}".also { prefs.edit().putString("terminal_id", it).apply() }
-        register = Register(Api(terminalId), MainScope())
-        register.refresh()
+        val api = Api(terminalId)
+        // The local database. Every read and write goes here; PowerSync keeps it in sync with MySQL.
+        val db = PowerSyncDatabase(factory = DatabaseDriverFactory(this), schema = AppSchema, dbFilename = "pos.db")
+        val connector = PosConnector(api)
+        val scope = MainScope()
+        scope.launch { db.connect(connector) } // works offline too: it keeps retrying
+        register = Register(db, connector, terminalId, scope)
     }
 }
 

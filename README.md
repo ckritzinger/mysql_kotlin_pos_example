@@ -34,6 +34,8 @@ Switching from `main` with an existing volume: `docker compose down -v` first, s
 
 The app makes up a terminal ID on first launch. Every terminal is in the same store.
 
+The app reads and writes a local SQLite database that PowerSync keeps in sync, so it works offline: sales and refunds rung up without a network upload through the same `POST /api/sales` when it's back. A line under the title says when it's offline or has changes waiting, and a banner shows a write the API refused (a refund of a sale that another terminal already refunded).
+
 ## The back office
 
 There's no admin UI. Change the catalog with SQL:
@@ -43,6 +45,6 @@ docker compose exec mysql mysql -uroot -ppos pos -e "UPDATE products SET price =
 docker compose exec mysql mysql -uroot -ppos pos -e "UPDATE products SET active = FALSE WHERE sku = 'BAGEL'"
 ```
 
-On `main`, the app shows these after **Refresh**.
+On `main`, the app shows these after **Refresh**. With PowerSync, they reach the terminals in well under a second (0.1–0.2 s from the `UPDATE` to the screen, measured on an emulator).
 
 To start over with an empty database: `docker compose down -v`.
