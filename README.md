@@ -17,9 +17,20 @@ The companion repo for the PowerSync guide *Migrating a MySQL and Kotlin App to 
 ## Run it
 
 ```bash
-docker compose up -d --build        # MySQL + the API on http://localhost:8081
+docker compose up -d --build        # MySQL, the API, PowerSync
 cd android && ./gradlew installDebug  # with an emulator running
 ```
+
+| Container | What it does |
+|---|---|
+| `mysql` | MySQL 8.4 with GTID on. On an empty volume it runs `db/init.sql` (tables, seed) and `db/powersync.sql` (the `powersync` user) |
+| `server` | The API on http://localhost:8081. It signs its tokens with a key it generates on first start, and publishes the public key at `/.well-known/jwks.json` |
+| `powersync` | The PowerSync Service on http://localhost:8090. It replicates MySQL from the binlog (`powersync/sync-config.yaml` says what each terminal gets) and checks the API's tokens against the API's JWKS |
+| `mongo`, `mongo-rs-init` | PowerSync's bucket storage |
+
+To check PowerSync is replicating: `docker compose logs powersync | grep -E 'Replicating|BinLog Listener started'`.
+
+Switching from `main` with an existing volume: `docker compose down -v` first, so `db/powersync.sql` runs (or run it by hand: `docker compose exec -T mysql mysql -uroot -ppos < db/powersync.sql`).
 
 The app makes up a terminal ID on first launch. Every terminal is in the same store.
 
