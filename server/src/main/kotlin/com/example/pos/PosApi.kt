@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.oauth2.jwt.Jwt
+import org.springframework.transaction.annotation.Isolation
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PostMapping
@@ -67,7 +68,9 @@ class PosController(private val jdbc: JdbcClient) {
      * Safe to repeat: a device that sends its own sale ID gets 200 for a sale that's already here.
      */
     @PostMapping("/api/sales")
-    @Transactional
+    // READ COMMITTED: the refund count below sees a refund committed while this request waited for the lock.
+    // (MySQL's default, REPEATABLE READ, would read a snapshot taken by the repeat check, before the wait.)
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     fun create(@RequestBody r: SaleRequest, @AuthenticationPrincipal jwt: Jwt): ResponseEntity<Any> {
         val storeId = jwt.getClaimAsString("store_id")
         // Production: validate the request (kind, lines, quantities, and a refund's total against the sale).
