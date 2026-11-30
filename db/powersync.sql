@@ -10,7 +10,11 @@ GRANT SELECT ON pos.* TO 'powersync'@'%';
 -- the next change in MySQL before it applies new data, and on a quiet database it can miss that
 -- signal until it reconnects. A row updated every 5 seconds keeps changes flowing.
 -- Remove this once the Service fix is released.
-CREATE TABLE pos.powersync_heartbeat (id INT PRIMARY KEY, beat DATETIME(3) NOT NULL);
-INSERT INTO pos.powersync_heartbeat VALUES (1, UTC_TIMESTAMP(3));
-CREATE EVENT pos.powersync_heartbeat ON SCHEDULE EVERY 5 SECOND
-  DO UPDATE pos.powersync_heartbeat SET beat = UTC_TIMESTAMP(3) WHERE id = 1;
+
+-- COMMENTED OUT TO SHOW THE SYNC BUG
+-- ----------------------------------
+
+-- CREATE TABLE pos.powersync_heartbeat (id INT PRIMARY KEY, beat DATETIME(3) NOT NULL);
+-- INSERT INTO pos.powersync_heartbeat VALUES (1, UTC_TIMESTAMP(3));
+-- CREATE EVENT pos.powersync_heartbeat ON SCHEDULE EVERY 5 SECOND
+--   DO UPDATE pos.powersync_heartbeat SET beat = UTC_TIMESTAMP(3) WHERE id = 1;
