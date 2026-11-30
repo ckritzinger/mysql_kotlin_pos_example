@@ -41,7 +41,7 @@ The PowerSync side follows the Stage 0 recipe (`recipe.md`); this spec doesn't r
   GRANT SELECT ON pos.* TO 'powersync'@'%';
   ```
 - No changes to the app's tables: no checkpoint table, no per-table enablement.
-- **Workaround (Carl, 2026-11-27):** a `powersync_heartbeat` row updated every 5 s by a MySQL event. Without it, a device can stop applying downloads after an upload when MySQL is idle for 30 s (Service issue: the MySQL module doesn't advance the replication head for write checkpoints; `NOTES.md` C1). Remove it once the Service is fixed.
+- **Workaround (Carl, 2026-11-27):** a `powersync_heartbeat` row updated every 5 s by a MySQL event. Without it, a device can stop applying downloads after an upload when MySQL is idle for 30 s (Service issue: the MySQL module doesn't advance the replication head for write checkpoints). Remove it once the Service is fixed.
 
 **Acceptance criteria**
 - `SELECT @@gtid_mode, @@enforce_gtid_consistency, @@log_bin, @@binlog_format, @@binlog_row_image` → `ON 1 1 ROW FULL` (`enforce_gtid_consistency` reads `ON`).
@@ -59,7 +59,7 @@ The PowerSync side follows the Stage 0 recipe (`recipe.md`); this spec doesn't r
 **Acceptance criteria**
 - `powersync` becomes healthy; its log shows the snapshot of the three tables, then replication from the binlog.
 - An API token is accepted by `POST /sync/stream`; a garbage token gets `401`.
-- The raw stream (`raw_data: true`) shows the wire formats: record them in `NOTES.md` (recipe open item B10).
+- The raw stream (`raw_data: true`) shows the wire formats.
 
 ## 3. Server change (`powersync-backend`)
 
@@ -94,7 +94,7 @@ The PowerSync side follows the Stage 0 recipe (`recipe.md`); this spec doesn't r
 
 ## 5. Acceptance checks
 
-Emulator(s), everything in Docker, starting from `docker compose down -v` and a fresh install. "No network" = stop `server` and `powersync` (`docker compose stop server powersync`; start them again with `docker compose start` or `up -d --no-deps`, never a plain `start powersync`, which brings its dependencies along). Record each in `NOTES.md` §5 with pass/fail, timings and screenshot files.
+Emulator(s), everything in Docker, starting from `docker compose down -v` and a fresh install. "No network" = stop `server` and `powersync` (`docker compose stop server powersync`; start them again with `docker compose start` or `up -d --no-deps`, never a plain `start powersync`, which brings its dependencies along).
 
 1. **Online basics.** 8 products. Ring up a sale: it shows at once, uploads, MySQL has the device's IDs and `sold_at`, and the synced-back row replaces the local one without a duplicate. No `GET /api/*` in the server log.
 2. **Server change shows without refresh.** `UPDATE products SET price …` → the new price on screen. Time it (5 runs: min, median, max). Also `active = FALSE` removes the product.
