@@ -17,8 +17,7 @@ class PosConnector(private val api: Api) : PowerSyncBackendConnector() {
      */
     val rejection = MutableStateFlow<String?>(null)
 
-    // Production: this calls the API on every connect, so an API outage also blocks the PowerSync
-    // connection. Cache the token until it expires.
+    // Calls the API when the SDK connects without a cached token (e.g. at app start) and when the token expires.
     override suspend fun fetchCredentials() =
         PowerSyncCredentials(endpoint = POWERSYNC_URL, token = api.fetchToken().token)
 
@@ -33,9 +32,9 @@ class PosConnector(private val api: Api) : PowerSyncBackendConnector() {
         try {
             api.postSale(
                 SaleRequest(
-                    id = sale.id, kind = sale["kind"]!!, soldAt = sale["sold_at"], total = sale["total"]!!.toDouble(),
+                    id = sale.id, kind = sale["kind"]!!, soldAt = sale["sold_at"], total = sale["total"]!!,
                     originalSaleId = sale["original_sale_id"],
-                    lines = lines.map { SaleLine(it.id, it["product_id"]!!, it["qty"]!!.toInt(), it["unit_price"]!!.toDouble()) },
+                    lines = lines.map { SaleLine(it.id, it["product_id"]!!, it["qty"]!!.toInt(), it["unit_price"]!!) },
                 ),
             )
         } catch (e: ClientRequestException) {

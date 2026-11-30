@@ -22,11 +22,12 @@ import kotlinx.serialization.json.JsonNamingStrategy
 
 const val API_URL = "http://10.0.2.2:8081" // the emulator's address for this computer
 
-@Serializable data class SaleLine(val id: String, val productId: String, val qty: Int, val unitPrice: Double)
+@Serializable data class SaleLine(val id: String, val productId: String, val qty: Int, val unitPrice: String)
 
-// id and sold_at come from the device (the local row).
+// id and sold_at come from the device (the local row). Money is sent as the local row's text,
+// never through a Double; the API parses it as BigDecimal.
 @Serializable data class SaleRequest(
-    val id: String, val kind: String, val soldAt: String?, val total: Double, val originalSaleId: String?,
+    val id: String, val kind: String, val soldAt: String?, val total: String, val originalSaleId: String?,
     val lines: List<SaleLine>,
 )
 
